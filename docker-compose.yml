@@ -1,0 +1,41 @@
+version: "2.1"
+services:
+  db:
+    image: mysql:8.0
+    container_name: LearnXTrack.db
+    environment:
+      # See how these environment variables being used at https://github.com/mysql/mysql-docker/blob/mysql-server/8.0/docker-entrypoint.sh
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    networks:
+      - devstack_default
+    volumes:
+      - LearnXTrack_mysql:/var/lib/mysql
+
+  memcache:
+    image: memcached:1.5.10-alpine
+    container_name: LearnXTrack.memcache
+
+  app:
+    # Uncomment this line to use the official LearnXTrack base image
+    image: openedx/LearnXTrack
+
+    container_name: LearnXTrack.app
+    volumes:
+      - .:/edx/app/LearnXTrack/
+    command: bash -c 'while true; do python /edx/app/LearnXTrack/manage.py runserver 0.0.0.0:8600; sleep 2; done'
+    environment:
+      DJANGO_SETTINGS_MODULE: LearnXTrack.settings.devstack
+    ports:
+      - "8600:8600" # TODO: change this to your port
+    networks:
+      - devstack_default
+    stdin_open: true
+    tty: true
+
+networks:
+  devstack_default:
+    external: true
+
+volumes:
+  LearnXTrack_mysql:
